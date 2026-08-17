@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marquee — Online Ticket Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0c0a0e;
+    --panel: #161219;
+    --panel-2: #1e1822;
+    --marquee: #c81e3a;
+    --gold: #d4af37;
+    --cream: #f2ead9;
+    --dim: #948a97;
+    --line: #2c2530;
+    --free: #352c3b;
+    --booked: #4a2129;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Manrope', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(200,30,58,0.10), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(212,175,55,0.06), transparent 35%);
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; letter-spacing:0.03em; }
+
+  /* ---------- Marquee Header ---------- */
+  header{
+    padding: 28px 24px 22px;
+    text-align:center;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    overflow:hidden;
+  }
+  header::before, header::after{
+    content:"";
+    position:absolute; top:0; bottom:0; width:60px;
+    background-image: radial-gradient(circle, var(--gold) 2.5px, transparent 2.6px);
+    background-size: 18px 18px;
+    opacity:0.35;
+  }
+  header::before{ left:-6px; }
+  header::after{ right:-6px; }
+  .brand{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: clamp(2.4rem, 7vw, 4.2rem);
+    letter-spacing: 0.08em;
+    color: var(--cream);
+    text-shadow: 0 0 22px rgba(200,30,58,0.45);
+  }
+  .brand span{ color: var(--marquee); }
+  .tagline{
+    margin-top:6px;
+    color: var(--dim);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+  }
+
+  main{
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px 20px 80px;
+    display:grid;
+    gap: 28px;
+  }
+
+  /* ---------- Now Showing strip ---------- */
+  .now-showing{ display:flex; flex-direction:column; gap:12px; }
+  .section-label{
+    font-family:'Bebas Neue', sans-serif;
+    letter-spacing:0.12em;
+    font-size:0.95rem;
+    color: var(--gold);
+  }
+  .film-row{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .film-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 16px;
+    cursor:pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    position:relative;
+  }
+  .film-card:hover{ transform: translateY(-2px); border-color:#4a3f4f; }
+  .film-card.active{
+    border-color: var(--marquee);
+    box-shadow: 0 0 0 1px var(--marquee), 0 8px 24px rgba(200,30,58,0.18);
+  }
+  .film-name{ font-family:'Bebas Neue', sans-serif; font-size:1.4rem; letter-spacing:0.03em;}
+  .film-meta{ color:var(--dim); font-size:0.78rem; margin-top:4px;}
+  .film-price{ color: var(--gold); font-family:'JetBrains Mono'; font-size:0.85rem; margin-top:10px;}
+
+  /* ---------- Screen + Seats ---------- */
+  .theater{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: 6px;
+    padding: 26px 20px 22px;
+  }
+  .screen{
+    width:70%;
+    max-width:420px;
+    height:10px;
+    margin: 0 auto 34px;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.55), transparent);
+    border-radius: 50%;
+    filter: blur(0.4px);
+    box-shadow: 0 14px 26px -6px rgba(212,175,55,0.25);
+  }
+  .screen-label{
+    text-align:center; font-size:0.65rem; letter-spacing:0.4em; color:var(--dim);
+    margin-top:-30px; margin-bottom:30px;
+  }
+  .seat-grid{ display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .seat-row{ display:flex; gap:8px; align-items:center; }
+  .row-tag{ width:18px; color:var(--dim); font-size:0.7rem; font-family:'JetBrains Mono'; }
+  .seat{
+    width:28px; height:24px;
+    border-radius: 5px 5px 2px 2px;
+    background: var(--free);
+    border: 1px solid #453a4c;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.6rem; color:var(--dim);
+    transition: all 0.12s ease;
+  }
+  .seat:hover:not(.booked){ background:#463a4f; transform: translateY(-2px); }
+  .seat.selected{ background: var(--gold); border-color: var(--gold); color:#211a08; font-weight:700;}
+  .seat.booked{ background: var(--booked); border-color:#5c2a35; cursor:not-allowed; color:#7a4650;}
+  .legend{ display:flex; gap:20px; justify-content:center; margin-top:24px; font-size:0.72rem; color:var(--dim);}
+  .legend-item{ display:flex; align-items:center; gap:6px; }
+  .swatch{ width:14px; height:12px; border-radius:3px; }
+
+  /* ---------- Booking form ---------- */
+  .booking-panel{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius: 6px;
+    padding: 20px;
+    display:grid;
+    gap:14px;
+  }
+  .row-flex{ display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  label{ font-size:0.72rem; color:var(--dim); text-transform:uppercase; letter-spacing:0.1em; display:block; margin-bottom:6px;}
+  input[type=text]{
+    background: var(--panel-2);
+    border:1px solid var(--line);
+    color: var(--cream);
+    padding: 10px 12px;
+    border-radius:4px;
+    font-family:'Manrope';
+    font-size:0.9rem;
+    width:100%;
+  }
+  input[type=text]:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+  .field{ flex:1; min-width:180px; }
+  .selection-summary{ color:var(--dim); font-size:0.8rem; }
+  .selection-summary b{ color:var(--gold); }
+  button{
+    font-family:'Bebas Neue', sans-serif;
+    letter-spacing:0.08em;
+    font-size:1rem;
+    background: var(--marquee);
+    color: var(--cream);
+    border:none;
+    padding: 12px 22px;
+    border-radius:4px;
+    cursor:pointer;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  button:hover{ filter: brightness(1.12); }
+  button:active{ transform: scale(0.98); }
+  button:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  button.ghost{
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--dim);
+  }
+  button:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .msg{ font-size:0.82rem; padding:10px 12px; border-radius:4px; display:none; }
+  .msg.show{ display:block; }
+  .msg.ok{ background: rgba(212,175,55,0.1); border:1px solid rgba(212,175,55,0.35); color:var(--gold); }
+  .msg.wait{ background: rgba(200,30,58,0.1); border:1px solid rgba(200,30,58,0.35); color:#ff8fa3; }
+
+  /* ---------- Ticket stub ---------- */
+  .stub{
+    display:none;
+    background: var(--panel-2);
+    border: 1px dashed var(--gold);
+    border-radius: 6px;
+    position:relative;
+    padding: 18px 20px;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+  }
+  .stub.show{ display:grid; }
+  .stub::before, .stub::after{
+    content:"";
+    position:absolute;
+    width:18px; height:18px;
+    background: var(--bg);
+    border-radius:50%;
+    top:50%; transform:translateY(-50%);
+  }
+  .stub::before{ left:-9px; }
+  .stub::after{ right:-9px; }
+  .stub-film{ font-family:'Bebas Neue'; font-size:1.6rem; letter-spacing:0.03em; }
+  .stub-meta{ color:var(--dim); font-size:0.78rem; margin-top:4px; line-height:1.6;}
+  .stub-seats{ color:var(--gold); font-family:'JetBrains Mono'; font-size:0.85rem; margin-top:6px;}
+  .stub-code{
+    writing-mode: vertical-rl;
+    font-family:'JetBrains Mono';
+    font-size:0.7rem;
+    color:var(--dim);
+    letter-spacing:0.2em;
+    border-left:1px dashed var(--line);
+    padding-left:14px;
+  }
+
+  /* ---------- Queue panel ---------- */
+  .queue-panel{
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding: 18px 20px;
+  }
+  .queue-panel h3{
+    font-family:'Bebas Neue'; letter-spacing:0.05em; font-size:1.1rem; color:var(--gold); margin-bottom:10px;
+  }
+  .queue-list{ display:flex; flex-direction:column; gap:6px; }
+  .queue-item{
+    display:flex; align-items:center; gap:10px;
+    font-size:0.85rem;
+    color: var(--cream);
+    background: var(--panel-2);
+    padding:8px 12px;
+    border-radius:4px;
+    border-left: 2px solid var(--marquee);
+  }
+  .queue-pos{ font-family:'JetBrains Mono'; color:var(--dim); font-size:0.75rem; min-width:20px;}
+  .queue-empty{ color:var(--dim); font-size:0.82rem; font-style:italic; }
+
+  footer{
+    text-align:center; color:var(--dim); font-size:0.72rem;
+    padding: 20px; border-top:1px solid var(--line);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">MAR<span>QUEE</span></div>
+  <div class="tagline">Online Ticket Booking · Linked List Seats · Queue Waitlist</div>
+</header>
+
+<main>
+
+  <section class="now-showing">
+    <div class="section-label">NOW SHOWING</div>
+    <div class="film-row" id="filmRow"></div>
+  </section>
+
+  <section class="theater">
+    <div class="screen"></div>
+    <div class="screen-label">S C R E E N</div>
+    <div class="seat-grid" id="seatGrid"></div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background:var(--free); border:1px solid #453a4c;"></span>Free</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--gold);"></span>Selected</div>
+      <div class="legend-item"><span class="swatch" style="background:var(--booked);"></span>Booked</div>
+    </div>
+  </section>
+
+  <section class="booking-panel">
+    <div class="row-flex">
+      <div class="field">
+        <label for="nameInput">Passenger / Viewer name</label>
+        <input type="text" id="nameInput" placeholder="Enter your name">
+      </div>
+      <button id="bookBtn">Book Seats</button>
+      <button id="cancelBtn" class="ghost">Cancel a Booking</button>
+    </div>
+    <div class="selection-summary" id="selSummary">No seats selected yet.</div>
+    <div class="msg" id="msgBox"></div>
+
+    <div class="stub" id="stub">
+      <div>
+        <div class="stub-film" id="stubFilm">—</div>
+        <div class="stub-meta" id="stubMeta">—</div>
+        <div class="stub-seats" id="stubSeats">—</div>
+      </div>
+      <div class="stub-code" id="stubCode">ADMIT ONE</div>
+    </div>
+  </section>
+
+  <section class="queue-panel">
+    <h3>Waiting Queue</h3>
+    <div class="queue-list" id="queueList">
+      <div class="queue-empty">No one is waiting.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Seats modeled as a linked list · waitlist modeled as a FIFO queue · in-memory demo</footer>
+
+<script>
+/* =========================================================
+   DATA STRUCTURES
+   - Seats: singly linked list, one node per seat
+   - Waitlist: queue (FIFO), implemented with array push/shift
+     to mirror enqueue/dequeue semantics from the C/DS version
+   ========================================================= */
+
+const ROWS = 5, COLS = 8;
+
+class SeatNode{
+  constructor(id, row, col){
+    this.id = id;
+    this.row = row;
+    this.col = col;
+    this.booked = false;
+    this.passenger = null;
+    this.next = null;
+  }
+}
+
+class SeatLinkedList{
+  constructor(rows, cols){
+    this.head = null;
+    let tail = null;
+    let id = 0;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const node = new SeatNode(id++, r, c);
+        if(!this.head) this.head = node;
+        else tail.next = node;
+        tail = node;
+      }
+    }
+  }
+  toArray(){
+    const arr = [];
+    let cur = this.head;
+    while(cur){ arr.push(cur); cur = cur.next; }
+    return arr;
+  }
+  findById(id){
+    let cur = this.head;
+    while(cur){ if(cur.id === id) return cur; cur = cur.next; }
+    return null;
+  }
+}
+
+class Queue{
+  constructor(){ this.items = []; }
+  enqueue(item){ this.items.push(item); }
+  dequeue(){ return this.items.shift(); }
+  isEmpty(){ return this.items.length === 0; }
+}
+
+/* -------- movie/show data -------- */
+const films = [
+  { id:'f1', name:'Marquee Nights', time:'10:00 AM', price:150 },
+  { id:'f2', name:'Silver Reel',    time:'1:00 PM',  price:180 },
+  { id:'f3', name:'Vermilion',      time:'4:00 PM',  price:200 },
+  { id:'f4', name:'The Last Show',  time:'7:00 PM',  price:220 },
+];
+
+/* one seat-list + queue PER film */
+const showState = {};
+films.forEach(f => {
+  showState[f.id] = {
+    seats: new SeatLinkedList(ROWS, COLS),
+    queue: new Queue(),
+  };
+});
+
+let currentFilm = films[0].id;
+let selectedSeatIds = [];
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+
+function rowLabel(r){ return String.fromCharCode(65 + r); }
+
+function renderFilms(){
+  const row = document.getElementById('filmRow');
+  row.innerHTML = '';
+  films.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'film-card' + (f.id === currentFilm ? ' active' : '');
+    div.innerHTML = `
+      <div class="film-name">${f.name}</div>
+      <div class="film-meta">${f.time} · Screen 1</div>
+      <div class="film-price">₹${f.price} / seat</div>
+    `;
+    div.addEventListener('click', () => {
+      currentFilm = f.id;
+      selectedSeatIds = [];
+      renderAll();
+    });
+    row.appendChild(div);
+  });
+}
+
+function renderSeats(){
+  const grid = document.getElementById('seatGrid');
+  grid.innerHTML = '';
+  const seats = showState[currentFilm].seats.toArray();
+
+  for(let r=0;r<ROWS;r++){
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'seat-row';
+    const tag = document.createElement('div');
+    tag.className = 'row-tag';
+    tag.textContent = rowLabel(r);
+    rowDiv.appendChild(tag);
+
+    seats.filter(s => s.row === r).forEach(s => {
+      const seatDiv = document.createElement('div');
+      seatDiv.className = 'seat' + (s.booked ? ' booked' : (selectedSeatIds.includes(s.id) ? ' selected' : ''));
+      seatDiv.textContent = s.col + 1;
+      seatDiv.title = s.booked ? `Booked · ${s.passenger}` : `Row ${rowLabel(r)}, Seat ${s.col+1}`;
+      if(!s.booked){
+        seatDiv.addEventListener('click', () => {
+          const idx = selectedSeatIds.indexOf(s.id);
+          if(idx >= 0) selectedSeatIds.splice(idx,1);
+          else selectedSeatIds.push(s.id);
+          renderSeats();
+          renderSummary();
+        });
+      }
+      rowDiv.appendChild(seatDiv);
+    });
+    grid.appendChild(rowDiv);
+  }
+}
+
+function renderSummary(){
+  const box = document.getElementById('selSummary');
+  if(selectedSeatIds.length === 0){
+    box.innerHTML = 'No seats selected yet.';
+    return;
+  }
+  const seats = showState[currentFilm].seats;
+  const labels = selectedSeatIds.map(id => {
+    const s = seats.findById(id);
+    return `${rowLabel(s.row)}${s.col+1}`;
+  });
+  const film = films.find(f => f.id === currentFilm);
+  const total = film.price * selectedSeatIds.length;
+  box.innerHTML = `Selected: <b>${labels.join(', ')}</b> · Total: <b>₹${total}</b>`;
+}
+
+function renderQueue(){
+  const list = document.getElementById('queueList');
+  const q = showState[currentFilm].queue;
+  list.innerHTML = '';
+  if(q.isEmpty()){
+    list.innerHTML = '<div class="queue-empty">No one is waiting.</div>';
+    return;
+  }
+  q.items.forEach((name, i) => {
+    const item = document.createElement('div');
+    item.className = 'queue-item';
+    item.innerHTML = `<span class="queue-pos mono">#${i+1}</span> ${name}`;
+    list.appendChild(item);
+  });
+}
+
+function renderAll(){
+  renderFilms();
+  renderSeats();
+  renderSummary();
+  renderQueue();
+  hideMsg();
+}
+
+function showMsg(text, type){
+  const box = document.getElementById('msgBox');
+  box.textContent = text;
+  box.className = 'msg show ' + type;
+}
+function hideMsg(){
+  const box = document.getElementById('msgBox');
+  box.className = 'msg';
+}
+
+/* =========================================================
+   BOOKING / CANCEL LOGIC
+   ========================================================= */
+
+let lastTicketCode = 1000;
+
+document.getElementById('bookBtn').addEventListener('click', () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const state = showState[currentFilm];
+  const film = films.find(f => f.id === currentFilm);
+
+  if(!name){ showMsg('Enter a name before booking.', 'wait'); return; }
+
+  if(selectedSeatIds.length === 0){
+    // no seats picked -> straight to waitlist
+    state.queue.enqueue(name);
+    showMsg(`No seats selected — "${name}" added to the waiting queue.`, 'wait');
+    renderQueue();
+    return;
+  }
+
+  // check none of the selected got booked meanwhile
+  const seats = selectedSeatIds.map(id => state.seats.findById(id));
+  const clash = seats.some(s => s.booked);
+  if(clash){
+    showMsg('One of your selected seats was just booked. Please reselect.', 'wait');
+    selectedSeatIds = [];
+    renderSeats(); renderSummary();
+    return;
+  }
+
+  seats.forEach(s => { s.booked = true; s.passenger = name; });
+  const labels = seats.map(s => `${rowLabel(s.row)}${s.col+1}`);
+  const total = film.price * seats.length;
+
+  lastTicketCode++;
+  document.getElementById('stubFilm').textContent = film.name;
+  document.getElementById('stubMeta').textContent = `${name} · ${film.time} · ₹${total}`;
+  document.getElementById('stubSeats').textContent = `SEATS ${labels.join(', ')}`;
+  document.getElementById('stubCode').textContent = `TICKET #${lastTicketCode}`;
+  document.getElementById('stub').classList.add('show');
+
+  showMsg(`Booked! Seats ${labels.join(', ')} confirmed for ${name}.`, 'ok');
+  selectedSeatIds = [];
+  document.getElementById('nameInput').value = '';
+  renderSeats(); renderSummary(); renderQueue();
+});
+
+document.getElementById('cancelBtn').addEventListener('click', () => {
+  const name = document.getElementById('nameInput').value.trim();
+  const state = showState[currentFilm];
+  if(!name){ showMsg('Type the passenger name to cancel their booking.', 'wait'); return; }
+
+  const seats = state.seats.toArray().filter(s => s.booked && s.passenger === name);
+  if(seats.length === 0){
+    showMsg(`No booking found for "${name}" on this show.`, 'wait');
+    return;
+  }
+  seats.forEach(s => { s.booked = false; s.passenger = null; });
+
+  let msg = `Cancelled ${seats.length} seat(s) for ${name}.`;
+
+  // auto-assign freed seats to queue, one seat per waiting person
+  let freeSeats = seats.slice();
+  while(freeSeats.length > 0 && !state.queue.isEmpty()){
+    const nextPerson = state.queue.dequeue();
+    const seat = freeSeats.shift();
+    seat.booked = true;
+    seat.passenger = nextPerson;
+    msg += ` Seat ${rowLabel(seat.row)}${seat.col+1} auto-assigned to "${nextPerson}" from the queue.`;
+  }
+
+  showMsg(msg, 'ok');
+  document.getElementById('nameInput').value = '';
+  document.getElementById('stub').classList.remove('show');
+  renderSeats(); renderSummary(); renderQueue();
+});
+
+renderAll();
+</script>
+
+</body>
+</html>
